@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_02_03_184557) do
+ActiveRecord::Schema[8.0].define(version: 2026_02_03_184718) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,35 @@ ActiveRecord::Schema[8.0].define(version: 2026_02_03_184557) do
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
   end
 
+  create_table "daily_micro_goals", force: :cascade do |t|
+    t.string "content", null: false
+    t.integer "position"
+    t.boolean "completed", default: false, null: false
+    t.datetime "completed_at"
+    t.bigint "daily_plan_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["daily_plan_id"], name: "index_daily_micro_goals_on_daily_plan_id"
+    t.index ["organization_id"], name: "index_daily_micro_goals_on_organization_id"
+    t.index ["user_id"], name: "index_daily_micro_goals_on_user_id"
+  end
+
+  create_table "daily_plans", force: :cascade do |t|
+    t.date "date", null: false
+    t.boolean "all_completed", default: false, null: false
+    t.datetime "all_completed_at"
+    t.text "notes"
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["date", "user_id"], name: "index_daily_plans_on_date_and_user_id", unique: true
+    t.index ["organization_id"], name: "index_daily_plans_on_organization_id"
+    t.index ["user_id"], name: "index_daily_plans_on_user_id"
+  end
+
   create_table "friendly_id_slugs", force: :cascade do |t|
     t.string "slug", null: false
     t.integer "sluggable_id", null: false
@@ -89,6 +118,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_02_03_184557) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "reminder_settings", force: :cascade do |t|
+    t.boolean "enabled", default: true, null: false
+    t.time "reminder_time"
+    t.string "timezone"
+    t.json "days_of_week"
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_reminder_settings_on_organization_id"
+    t.index ["user_id"], name: "index_reminder_settings_on_user_id"
   end
 
   create_table "roles", force: :cascade do |t|
@@ -239,6 +281,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_02_03_184557) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "user_stats", force: :cascade do |t|
+    t.integer "current_streak", default: 0, null: false
+    t.integer "longest_streak", default: 0, null: false
+    t.date "last_streak_date"
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_user_stats_on_organization_id"
+    t.index ["user_id"], name: "index_user_stats_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "provider", default: "email", null: false
     t.string "uid", default: "", null: false
@@ -301,12 +355,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_02_03_184557) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "daily_micro_goals", "daily_plans"
+  add_foreign_key "daily_micro_goals", "organizations"
+  add_foreign_key "daily_micro_goals", "users"
+  add_foreign_key "daily_plans", "organizations"
+  add_foreign_key "daily_plans", "users"
+  add_foreign_key "reminder_settings", "organizations"
+  add_foreign_key "reminder_settings", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "user_stats", "organizations"
+  add_foreign_key "user_stats", "users"
   add_foreign_key "users_role_invites", "organizations"
   add_foreign_key "users_role_invites", "roles"
   add_foreign_key "users_roles", "organizations"
